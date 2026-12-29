@@ -1,10 +1,2321 @@
 <!DOCTYPE html>
-<html>
-    <head>
-        <meta charset="utf-8">
-        <title>我的網站</title>
-    </head>
-    <body>
-        <h1>我的標題</h1>
-    </body>
+<html lang="zh-Hant" data-theme="orange">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>今天吃什麼？美食決策神器 2.0</title>
+  <style>
+    /* ===========================
+       1. 主題配色變數（三大風格一鍵切換）
+       =========================== */
+    :root,
+    html[data-theme="orange"] {
+      --bg-gradient: linear-gradient(135deg, #fff6e9 0%, #ffe6d1 50%, #f9ece8 100%);
+      --card-bg: rgba(255, 255, 255, 0.94);
+      --card-surface: #fff9f3;
+      --border-color: #f0dfd0;
+      --primary: #ff6b4a;
+      --primary-hover: #f0512d;
+      --primary-soft: #fff0e6;
+      --primary-shadow: rgba(255, 107, 74, 0.35);
+      --accent: #ffa726;
+      --text-main: #2c2a29;
+      --text-muted: #6c635d;
+      --danger: #e53935;
+      --danger-soft: #ffebee;
+      --success: #2e7d32;
+      --success-soft: #e8f5e9;
+      --wheel-ring: #ffffff;
+      --wheel-ring-outer: #ffd4b8;
+      --pointer-color: #e63946;
+      --shadow-soft: 0 12px 32px rgba(92, 64, 43, 0.1);
+      --tarot-front: linear-gradient(145deg, #ff8a65 0%, #d84315 100%);
+      --tarot-back: linear-gradient(145deg, #fffaf4 0%, #ffe8d6 100%);
+      --tarot-border: #ffb74d;
+    }
+
+    html[data-theme="matcha"] {
+      --bg-gradient: linear-gradient(135deg, #f3f7ee 0%, #e4eed9 55%, #eef4ec 100%);
+      --card-bg: rgba(255, 255, 255, 0.94);
+      --card-surface: #f7faf3;
+      --border-color: #d5e2c9;
+      --primary: #558b2f;
+      --primary-hover: #426e24;
+      --primary-soft: #eaf2e3;
+      --primary-shadow: rgba(85, 139, 47, 0.3);
+      --accent: #8bc34a;
+      --text-main: #263222;
+      --text-muted: #5a6955;
+      --danger: #c62828;
+      --danger-soft: #fce8e6;
+      --success: #2e7d32;
+      --success-soft: #e8f5e9;
+      --wheel-ring: #ffffff;
+      --wheel-ring-outer: #c5e1a5;
+      --pointer-color: #d84315;
+      --shadow-soft: 0 12px 32px rgba(51, 82, 34, 0.1);
+      --tarot-front: linear-gradient(145deg, #7cb342 0%, #33691e 100%);
+      --tarot-back: linear-gradient(145deg, #f9fcf5 0%, #e6f0da 100%);
+      --tarot-border: #9ccc65;
+    }
+
+    html[data-theme="cyber"] {
+      --bg-gradient: linear-gradient(135deg, #0d0b1a 0%, #1a1033 50%, #0f1d2e 100%);
+      --card-bg: rgba(24, 20, 48, 0.92);
+      --card-surface: rgba(38, 32, 74, 0.85);
+      --border-color: #3f3175;
+      --primary: #ff2a85;
+      --primary-hover: #e01b70;
+      --primary-soft: rgba(255, 42, 133, 0.18);
+      --primary-shadow: rgba(255, 42, 133, 0.48);
+      --accent: #00e5ff;
+      --text-main: #f4f1ff;
+      --text-muted: #b3a7d9;
+      --danger: #ff5252;
+      --danger-soft: rgba(255, 82, 82, 0.18);
+      --success: #00e676;
+      --success-soft: rgba(0, 230, 118, 0.16);
+      --wheel-ring: #1d1738;
+      --wheel-ring-outer: #00e5ff;
+      --pointer-color: #00e5ff;
+      --shadow-soft: 0 12px 36px rgba(0, 0, 0, 0.45);
+      --tarot-front: linear-gradient(145deg, #7b1fa2 0%, #ff2a85 100%);
+      --tarot-back: linear-gradient(145deg, #1b1636 0%, #2a1f52 100%);
+      --tarot-border: #00e5ff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Heiti TC", sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 14px 48px;
+      overflow-x: hidden;
+      transition: background 0.35s ease, color 0.3s ease;
+    }
+
+    /* 紙花畫布 */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* 全域 Toast 通知 */
+    .global-toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: rgba(28, 28, 32, 0.92);
+      color: #fff;
+      padding: 11px 22px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.2, 1.2, 0.4, 1), opacity 0.25s ease;
+      z-index: 1200;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .global-toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* ===========================
+       2. 頂部標題與控制列
+       =========================== */
+    .top-bar {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .brand h1 {
+      font-size: clamp(1.5rem, 3.6vw, 2.2rem);
+      font-weight: 900;
+      color: var(--primary);
+      letter-spacing: 0.03em;
+      line-height: 1.2;
+    }
+
+    .brand p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .theme-group {
+      display: inline-flex;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 4px;
+      box-shadow: var(--shadow-soft);
+      gap: 4px;
+    }
+
+    .theme-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .theme-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 3px 10px var(--primary-shadow);
+    }
+
+    .sound-btn {
+      border: 1px solid var(--border-color);
+      background: var(--card-bg);
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+      font-family: inherit;
+    }
+
+    .sound-btn:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    /* ===========================
+       3. 分類頁籤與模式切換列
+       =========================== */
+    .nav-strip {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .category-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .cat-tab {
+      border: 1px solid var(--border-color);
+      background: var(--card-bg);
+      color: var(--text-main);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+      font-family: inherit;
+    }
+
+    .cat-tab:hover:not(:disabled) {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .cat-tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 6px 16px var(--primary-shadow);
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .mode-btn.active {
+      background: var(--text-main);
+      color: var(--card-bg);
+    }
+
+    /* ===========================
+       4. 主體排版（雙欄 RWD）
+       =========================== */
+    .main-grid {
+      width: 100%;
+      max-width: 1120px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      gap: 20px;
+      align-items: start;
+      margin-bottom: 22px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      box-shadow: var(--shadow-soft);
+      padding: 22px;
+      backdrop-filter: blur(10px);
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+
+    /* 左側轉盤 */
+    .wheel-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .mode-banner {
+      width: 100%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-radius: 14px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .wheel-stage {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 10px 0 20px;
+    }
+
+    /* 上方指針 + 彈跳動畫 */
+    .pointer {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      transform-origin: 50% 8px;
+      width: 0;
+      height: 0;
+      border-left: 18px solid transparent;
+      border-right: 18px solid transparent;
+      border-top: 34px solid var(--pointer-color);
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.28));
+      z-index: 12;
+      transition: transform 0.08s ease;
+    }
+
+    .pointer.bounce {
+      transform: translateX(-50%) rotate(-14deg);
+    }
+
+    .pointer::after {
+      content: "";
+      position: absolute;
+      top: -36px;
+      left: -8px;
+      width: 16px;
+      height: 16px;
+      background: #fff;
+      border-radius: 50%;
+      border: 3px solid var(--pointer-color);
+    }
+
+    #wheelCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.16), 0 0 0 8px var(--wheel-ring), 0 0 0 12px var(--wheel-ring-outer);
+    }
+
+    .center-btn {
+      position: absolute;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--card-bg);
+      border: 4px solid var(--primary);
+      color: var(--primary);
+      font-weight: 900;
+      font-size: 0.98rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+      z-index: 9;
+      transition: transform 0.15s ease;
+      font-family: inherit;
+    }
+
+    .center-btn:hover:not(:disabled) {
+      transform: scale(1.07);
+    }
+
+    .center-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .wheel-actions {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .spin-btn {
+      flex: 1;
+      min-width: 190px;
+      max-width: 280px;
+      padding: 14px 26px;
+      border: none;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1.14rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      box-shadow: 0 8px 20px var(--primary-shadow);
+      transition: transform 0.15s ease, background 0.15s ease;
+      font-family: inherit;
+    }
+
+    .spin-btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+    }
+
+    .spin-btn:disabled {
+      background: #9e9e9e;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .btn-outline {
+      padding: 12px 18px;
+      border: 2px solid var(--border-color);
+      background: var(--card-surface);
+      color: var(--text-main);
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .btn-outline:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .status-hint {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      min-height: 20px;
+      text-align: center;
+    }
+
+    /* 淘汰賽已淘汰區塊 */
+    .eliminated-box {
+      width: 100%;
+      margin-top: 14px;
+      background: var(--danger-soft);
+      border: 1px dashed var(--danger);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: none;
+    }
+
+    .eliminated-box.show {
+      display: block;
+    }
+
+    .eliminated-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--danger);
+      margin-bottom: 8px;
+    }
+
+    .eliminated-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .elim-tag {
+      background: var(--card-bg);
+      color: var(--danger);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-decoration: line-through;
+      opacity: 0.88;
+    }
+
+    /* 右側清單管理 */
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .panel-header h2 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .add-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .add-input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 14px;
+      border: 2px solid var(--border-color);
+      border-radius: 14px;
+      background: var(--card-surface);
+      color: var(--text-main);
+      font-size: 0.94rem;
+      outline: none;
+      font-family: inherit;
+      transition: border-color 0.2s ease;
+    }
+
+    .add-input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-add {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+
+    .btn-add:hover {
+      background: var(--primary-hover);
+    }
+
+    .weight-tip {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .option-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin-bottom: 12px;
+    }
+
+    .option-list::-webkit-scrollbar {
+      width: 6px;
+    }
+    .option-list::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 999px;
+    }
+
+    .option-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--card-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+
+    .option-item.is-eliminated {
+      opacity: 0.48;
+      text-decoration: line-through;
+    }
+
+    .option-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .color-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .option-name {
+      font-size: 0.94rem;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* 1-3 顆星權重按鈕 */
+    .star-group {
+      display: inline-flex;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .star-btn {
+      border: none;
+      background: transparent;
+      font-size: 1rem;
+      cursor: pointer;
+      color: #ccc;
+      padding: 2px;
+      line-height: 1;
+      transition: transform 0.12s ease, color 0.15s ease;
+    }
+
+    .star-btn.filled {
+      color: #ffb300;
+    }
+
+    .star-btn:hover {
+      transform: scale(1.22);
+    }
+
+    .btn-del {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: none;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-del:hover {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .list-footer-actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .btn-small {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid var(--border-color);
+      background: var(--card-surface);
+      color: var(--text-muted);
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn-small:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* 歷史紀錄 */
+    .history-box {
+      border-top: 1px dashed var(--border-color);
+      padding-top: 12px;
+    }
+
+    .history-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      padding: 2px 0;
+    }
+
+    .history-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .history-tags.collapsed {
+      display: none;
+    }
+
+    .history-tag {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* ===========================
+       5. 十二星座今日美食占卜卡（3D 翻牌）
+       =========================== */
+    .zodiac-section {
+      width: 100%;
+      max-width: 1120px;
+    }
+
+    .zodiac-grid-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: 24px;
+      align-items: center;
+    }
+
+    .zodiac-signs-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+
+    .sign-btn {
+      border: 1.5px solid var(--border-color);
+      background: var(--card-surface);
+      color: var(--text-main);
+      border-radius: 14px;
+      padding: 10px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.16s ease;
+      font-family: inherit;
+    }
+
+    .sign-btn .sign-emoji {
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+
+    .sign-btn .sign-name {
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .sign-btn:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+
+    .sign-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 6px 14px var(--primary-shadow);
+    }
+
+    .draw-card-btn {
+      width: 100%;
+      padding: 13px 20px;
+      border: none;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 18px var(--primary-shadow);
+      transition: transform 0.15s ease, background 0.15s ease;
+      font-family: inherit;
+    }
+
+    .draw-card-btn:hover {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+    }
+
+    /* 3D 塔羅牌容器 */
+    .tarot-scene {
+      width: 100%;
+      max-width: 340px;
+      height: 310px;
+      margin: 0 auto;
+      perspective: 1100px;
+    }
+
+    .tarot-card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.72s cubic-bezier(0.22, 1.15, 0.36, 1);
+    }
+
+    .tarot-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .tarot-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 22px;
+      border: 3px solid var(--tarot-border);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.16);
+    }
+
+    .tarot-front {
+      background: var(--tarot-front);
+      color: #fff;
+      text-align: center;
+    }
+
+    .tarot-front-symbol {
+      font-size: 3.4rem;
+      margin-bottom: 10px;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.25));
+    }
+
+    .tarot-front h3 {
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
+    .tarot-front p {
+      font-size: 0.86rem;
+      opacity: 0.9;
+    }
+
+    .tarot-back {
+      background: var(--tarot-back);
+      color: var(--text-main);
+      transform: rotateY(180deg);
+      justify-content: space-between;
+      text-align: center;
+    }
+
+    .tarot-back-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .tarot-food-name {
+      font-size: 1.65rem;
+      font-weight: 900;
+      color: var(--primary);
+      margin: 4px 0;
+    }
+
+    .tarot-meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin: 4px 0;
+    }
+
+    .meta-pill {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      color: var(--text-main);
+    }
+
+    .tarot-fortune-text {
+      font-size: 0.88rem;
+      line-height: 1.48;
+      color: var(--text-muted);
+      margin: 6px 0;
+    }
+
+    .tarot-stars {
+      font-size: 1rem;
+      color: #ffb300;
+      letter-spacing: 2px;
+      margin-bottom: 6px;
+    }
+
+    .btn-add-lucky {
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 5px 12px var(--primary-shadow);
+      font-family: inherit;
+    }
+
+    .btn-add-lucky:hover {
+      background: var(--primary-hover);
+    }
+
+    /* ===========================
+       6. 結果彈窗 Modal
+       =========================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 12, 22, 0.56);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 1100;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .result-card {
+      background: var(--card-bg);
+      border: 3px solid var(--primary);
+      border-radius: 26px;
+      width: 100%;
+      max-width: 410px;
+      padding: 28px 24px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+      animation: popIn 0.28s cubic-bezier(0.2, 1.3, 0.4, 1);
+    }
+
+    .result-emoji {
+      font-size: 3rem;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .result-badge {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .result-title {
+      font-size: clamp(1.6rem, 5vw, 2.15rem);
+      font-weight: 900;
+      color: var(--primary);
+      background: var(--card-surface);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      word-break: break-word;
+    }
+
+    .result-comment {
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .modal-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-copy {
+      width: 100%;
+      padding: 11px 16px;
+      border: 2px solid var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-radius: 999px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      margin-bottom: 4px;
+    }
+
+    .btn-modal-sec {
+      flex: 1;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 999px;
+      background: var(--card-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn-modal-pri {
+      flex: 1.2;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.85) translateY(14px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    footer {
+      margin-top: 22px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* 手機版響應式 */
+    @media (max-width: 860px) {
+      .main-grid,
+      .zodiac-grid-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .zodiac-signs-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .card {
+        padding: 18px;
+      }
+
+      .wheel-stage {
+        max-width: 330px;
+      }
+
+      .center-btn {
+        width: 58px;
+        height: 58px;
+        font-size: 0.86rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+  <div id="globalToast" class="global-toast" role="status" aria-live="polite"></div>
+
+  <!-- 頂部標題與控制列 -->
+  <header class="top-bar">
+    <div class="brand">
+      <h1>🍽️ 今天吃什麼？美食決策神器 2.0</h1>
+      <p>智慧權重轉盤 × 淘汰賽模式 × 十二星座今日食運卡</p>
+    </div>
+
+    <div class="top-controls">
+      <div class="theme-group" role="group" aria-label="主題配色切換">
+        <button class="theme-btn active" type="button" data-theme="orange">活力暖橘</button>
+        <button class="theme-btn" type="button" data-theme="matcha">抹茶文青</button>
+        <button class="theme-btn" type="button" data-theme="cyber">賽博霓虹</button>
+      </div>
+      <button id="soundToggleBtn" class="sound-btn" type="button" aria-label="音效開關">
+        <span id="soundIcon">🔊</span>
+        <span id="soundLabel">音效開</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 分類頁籤與模式切換 -->
+  <nav class="nav-strip" aria-label="餐期分類與遊戲模式">
+    <div id="categoryTabs" class="category-tabs">
+      <button class="cat-tab" type="button" data-cat="breakfast">🌅 早餐</button>
+      <button class="cat-tab active" type="button" data-cat="lunchDinner">🍱 午晚餐</button>
+      <button class="cat-tab" type="button" data-cat="drinks">🧋 飲料/下午茶</button>
+      <button class="cat-tab" type="button" data-cat="lateNight">🌙 宵夜</button>
+    </div>
+
+    <div class="mode-switch" role="group" aria-label="遊戲模式">
+      <button class="mode-btn active" type="button" data-mode="classic">🎯 一發入魂</button>
+      <button class="mode-btn" type="button" data-mode="elimination">⚔️ 淘汰賽</button>
+    </div>
+  </nav>
+
+  <!-- 主體：轉盤 + 清單 -->
+  <main class="main-grid">
+    <!-- 左側：智慧權重轉盤 -->
+    <section class="card wheel-section" aria-label="美食轉盤區">
+      <div id="modeBanner" class="mode-banner">
+        目前模式：一發入魂（星星越多，面積越大、越容易抽中！）
+      </div>
+
+      <div class="wheel-stage">
+        <div id="pointer" class="pointer" aria-hidden="true"></div>
+        <canvas id="wheelCanvas"></canvas>
+        <button id="centerSpinBtn" class="center-btn" type="button">GO!</button>
+      </div>
+
+      <div class="wheel-actions">
+        <button id="spinBtn" class="spin-btn" type="button">開始旋轉</button>
+        <button id="resetElimBtn" class="btn-outline" type="button" style="display: none;">重置淘汰賽</button>
+      </div>
+
+      <div id="statusHint" class="status-hint">點擊按鈕，看看今天命中註定吃什麼！</div>
+
+      <!-- 淘汰賽已淘汰區 -->
+      <div id="eliminatedBox" class="eliminated-box">
+        <div class="eliminated-title">💀 本輪已淘汰選手：</div>
+        <div id="eliminatedTags" class="eliminated-tags"></div>
+      </div>
+    </section>
+
+    <!-- 右側：自訂清單與權重管理 -->
+    <section class="card" aria-label="清單管理區">
+      <div class="panel-header">
+        <h2>📝 <span id="catTitleLabel">午晚餐</span> 清單</h2>
+        <span id="countBadge" class="badge">0 項</span>
+      </div>
+
+      <form id="addForm" class="add-form" novalidate>
+        <input
+          id="optionInput"
+          class="add-input"
+          type="text"
+          maxlength="12"
+          placeholder="新增食物或餐廳（最多12字）"
+          autocomplete="off"
+        />
+        <button class="btn-add" type="submit">新增</button>
+      </form>
+      <div class="weight-tip">點擊右側 ★ 調整「想吃指數」(1～3 星)，星星越多轉盤面積越大！</div>
+
+      <ul id="optionList" class="option-list"></ul>
+
+      <div class="list-footer-actions">
+        <button id="restoreDefaultBtn" class="btn-small" type="button">重置預設清單</button>
+      </div>
+
+      <!-- 歷史紀錄（可折疊） -->
+      <div class="history-box">
+        <button id="historyToggleBtn" class="history-toggle" type="button">
+          <span>🕒 最近 5 次結果紀錄</span>
+          <span id="historyArrow">▼</span>
+        </button>
+        <div id="historyTags" class="history-tags"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 特色主打：十二星座今日美食占卜卡 -->
+  <section class="card zodiac-section" aria-label="十二星座今日美食占卜卡">
+    <div class="panel-header" style="margin-bottom: 6px;">
+      <h2>🔮 十二星座今日美食占卜卡</h2>
+      <span id="todayDateBadge" class="badge"></span>
+    </div>
+
+    <div class="zodiac-grid-layout">
+      <div>
+        <p style="font-size: 0.9rem; color: var(--text-muted);">
+          選好你的星座，抽出今天專屬的食運塔羅牌！每天都會更新不同的美食指引喔 ✨
+        </p>
+
+        <div id="zodiacSignsGrid" class="zodiac-signs-grid"></div>
+
+        <button id="drawCardBtn" class="draw-card-btn" type="button">
+          ✨ 抽一張今日食運卡
+        </button>
+      </div>
+
+      <div class="tarot-scene">
+        <div id="tarotCard" class="tarot-card">
+          <!-- 卡牌背面（未翻開） -->
+          <div class="tarot-face tarot-front">
+            <div class="tarot-front-symbol">🌙</div>
+            <h3>今日食運占卜</h3>
+            <p>先在左側點選你的星座<br />再按下「抽一張今日食運卡」</p>
+          </div>
+          <!-- 卡牌正面（結果） -->
+          <div class="tarot-face tarot-back">
+            <div class="tarot-back-header">
+              <span id="cardSignLabel">♈ 牡羊座</span>
+              <span id="cardDateLabel">今日運勢</span>
+            </div>
+
+            <div>
+              <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700;">今日幸運餐點</div>
+              <div id="cardFoodName" class="tarot-food-name">牛肉麵</div>
+              <div class="tarot-meta-pills">
+                <span id="cardColorPill" class="meta-pill">幸運色：暖紅</span>
+                <span id="cardFlavorPill" class="meta-pill">口味：微辣開胃</span>
+              </div>
+            </div>
+
+            <p id="cardFortuneText" class="tarot-fortune-text">
+              今天能量滿滿，來碗熱呼呼的湯麵最對味！
+            </p>
+
+            <div style="width: 100%;">
+              <div id="cardStars" class="tarot-stars">★★★★★</div>
+              <button id="addLuckyToWheelBtn" class="btn-add-lucky" type="button">
+                ⭐ 加入轉盤並加權（3星）
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    完全離線運作・所有清單與設定皆自動儲存在你的瀏覽器中 ✨
+  </footer>
+
+  <!-- 結果彈窗 Modal -->
+  <div id="resultModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="result-card">
+      <span id="resultEmoji" class="result-emoji" aria-hidden="true">🎉</span>
+      <span id="resultBadge" class="result-badge">命中註定</span>
+      <div id="resultTitle" class="result-title">滷肉飯</div>
+      <p id="resultComment" class="result-comment">就是這個味道，走起！</p>
+      <div class="modal-btn-row">
+        <button id="copyResultBtn" class="btn-copy" type="button">📋 複製結果</button>
+        <button id="closeModalBtn" class="btn-modal-sec" type="button">收下結果</button>
+        <button id="spinAgainBtn" class="btn-modal-pri" type="button">不服氣重轉</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ===========================
+         1. 預設資料與主題色盤
+         =========================== */
+      const STORAGE_KEY = "what_to_eat_pro_v2";
+
+      const CATEGORY_META = {
+        breakfast: { label: "早餐" },
+        lunchDinner: { label: "午晚餐" },
+        drinks: { label: "飲料/下午茶" },
+        lateNight: { label: "宵夜" }
+      };
+
+      const DEFAULT_DATA = {
+        breakfast: [
+          { name: "蛋餅", weight: 2 },
+          { name: "飯糰", weight: 2 },
+          { name: "燒餅油條", weight: 1 },
+          { name: "鐵板麵", weight: 2 },
+          { name: "總匯三明治", weight: 1 },
+          { name: "蘿蔔糕", weight: 1 }
+        ],
+        lunchDinner: [
+          { name: "滷肉飯", weight: 2 },
+          { name: "牛肉麵", weight: 2 },
+          { name: "排骨便當", weight: 2 },
+          { name: "咖哩飯", weight: 2 },
+          { name: "拉麵", weight: 1 },
+          { name: "鍋燒意麵", weight: 1 },
+          { name: "義大利麵", weight: 1 },
+          { name: "麥當勞", weight: 2 }
+        ],
+        drinks: [
+          { name: "珍珠奶茶", weight: 3 },
+          { name: "四季春青茶", weight: 2 },
+          { name: "百香雙響炮", weight: 1 },
+          { name: "拿鐵咖啡", weight: 2 },
+          { name: "雞蛋糕", weight: 2 },
+          { name: "車輪餅", weight: 1 }
+        ],
+        lateNight: [
+          { name: "鹽酥雞", weight: 3 },
+          { name: "滷味", weight: 2 },
+          { name: "臭豆腐", weight: 2 },
+          { name: "永和豆漿", weight: 2 },
+          { name: "泡麵加蛋", weight: 1 },
+          { name: "烤玉米", weight: 1 }
+        ]
+      };
+
+      const THEME_WHEEL_COLORS = {
+        orange: ["#FF8A65", "#FFD54F", "#4FC3F7", "#81C784", "#BA68C8", "#FFB74D", "#4DB6AC", "#F06292"],
+        matcha: ["#7CB342", "#AED581", "#4DB6AC", "#FFD54F", "#8D6E63", "#9CCC65", "#81C784", "#DCE775"],
+        cyber: ["#FF2A85", "#00E5FF", "#9C27B0", "#00E676", "#FF9100", "#3D5AFE", "#F50057", "#1DE9B6"]
+      };
+
+      const ZODIAC_SIGNS = [
+        { id: "aries", name: "牡羊座", emoji: "♈" },
+        { id: "taurus", name: "金牛座", emoji: "♉" },
+        { id: "gemini", name: "雙子座", emoji: "♊" },
+        { id: "cancer", name: "巨蟹座", emoji: "♋" },
+        { id: "leo", name: "獅子座", emoji: "♌" },
+        { id: "virgo", name: "處女座", emoji: "♍" },
+        { id: "libra", name: "天秤座", emoji: "♎" },
+        { id: "scorpio", name: "天蠍座", emoji: "♏" },
+        { id: "sagittarius", name: "射手座", emoji: "♐" },
+        { id: "capricorn", name: "摩羯座", emoji: "♑" },
+        { id: "aquarius", name: "水瓶座", emoji: "♒" },
+        { id: "pisces", name: "雙魚座", emoji: "♓" }
+      ];
+
+      const ZODIAC_FOOD_POOL = [
+        { food: "麻辣鴨血", color: "熱烈紅", flavor: "微辣開胃", quote: "今天氣勢超旺，來點香辣刺激剛剛好，壞運通通退散！" },
+        { food: "日式咖哩飯", color: "琥珀橘", flavor: "濃郁溫潤", quote: "適合給自己一個溫暖的擁抱，香濃醬汁幫你把煩惱都融化～" },
+        { food: "牛肉麵", color: "大地棕", flavor: "醇厚回甘", quote: "腳踏實地的一天，吃碗真材實料的好麵，下午精神直接滿格！" },
+        { food: "鮮奶綠茶", color: "抹茶綠", flavor: "清爽滑順", quote: "今天靈感特別多，搭配一杯清爽系美食，做什麼都順心。" },
+        { food: "鹽酥雞", color: "閃耀金", flavor: "酥脆罪惡", quote: "別忍了！今天的你值得一點快樂熱量，心情好一切都好！" },
+        { food: "鮭魚壽司", color: "海洋藍", flavor: "鮮甜無負擔", quote: "優雅與效率並存的一天，清爽鮮美的料理能帶來好人緣。" },
+        { food: "義大利麵", color: "奶油白", flavor: "香濃療癒", quote: "今天很適合放慢步調，好好享受一頓有儀式感的小確幸！" },
+        { food: "滷肉飯", color: "暖心黃", flavor: "經典鹹香", quote: "簡單就是最強的能量來源，這份熟悉的味道會帶來好消息。" },
+        { food: "小火鍋", color: "煙燻紅", flavor: "熱騰騰暖胃", quote: "運勢像火鍋一樣慢慢滾起來，今天適合跟朋友一起分享美味。" },
+        { food: "起司蛋餅", color: "晨曦黃", flavor: "牽絲滿足", quote: "一個好開始就贏一半，這份療癒系美食會讓你笑整天！" },
+        { food: "泰式打拋豬", color: "翠綠青", flavor: "酸辣過癮", quote: "今天需要一點突破與驚喜，酸辣開胃的滋味幫你瞬間醒腦！" },
+        { food: "舒芙蕾鬆餅", color: "夢幻粉", flavor: "蓬鬆甜系", quote: "空氣中飄著好運的甜味，今天特別適合對自己溫柔一點。" }
+      ];
+
+      const FUN_COMMENTS = [
+        "命運的齒輪轉到這裡，今天就是它了！",
+        "別猶豫了，現在出發剛剛好！",
+        "轉盤都幫你選好了，再不吃肚子要抗議囉～",
+        "這個選擇簡直完美，快去跟朋友炫耀一下！",
+        "今日幸運加成啟動，吃這間準沒錯！"
+      ];
+
+      /* ===========================
+         2. 狀態管理與 localStorage
+         =========================== */
+      let state = loadState();
+      let isSpinning = false;
+      let currentRotation = 0; // 弧度
+      let lastSliceIndex = -1;
+      let pointerBounceTimer = null;
+      let toastTimer = null;
+      let currentWinner = "";
+      let selectedZodiacId = ZODIAC_SIGNS[0].id;
+      let lastDrawnFortune = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              theme: ["orange", "matcha", "cyber"].includes(parsed.theme) ? parsed.theme : "orange",
+              soundOn: typeof parsed.soundOn === "boolean" ? parsed.soundOn : true,
+              activeCat: CATEGORY_META[parsed.activeCat] ? parsed.activeCat : "lunchDinner",
+              mode: parsed.mode === "elimination" ? "elimination" : "classic",
+              lists: {
+                breakfast: normalizeList(parsed.lists?.breakfast, DEFAULT_DATA.breakfast),
+                lunchDinner: normalizeList(parsed.lists?.lunchDinner, DEFAULT_DATA.lunchDinner),
+                drinks: normalizeList(parsed.lists?.drinks, DEFAULT_DATA.drinks),
+                lateNight: normalizeList(parsed.lists?.lateNight, DEFAULT_DATA.lateNight)
+              },
+              eliminated: {
+                breakfast: Array.isArray(parsed.eliminated?.breakfast) ? parsed.eliminated.breakfast : [],
+                lunchDinner: Array.isArray(parsed.eliminated?.lunchDinner) ? parsed.eliminated.lunchDinner : [],
+                drinks: Array.isArray(parsed.eliminated?.drinks) ? parsed.eliminated.drinks : [],
+                lateNight: Array.isArray(parsed.eliminated?.lateNight) ? parsed.eliminated.lateNight : []
+              },
+              history: Array.isArray(parsed.history) ? parsed.history.slice(0, 5) : []
+            };
+          }
+        } catch (err) {
+          console.warn("讀取狀態失敗，使用預設值", err);
+        }
+        return {
+          theme: "orange",
+          soundOn: true,
+          activeCat: "lunchDinner",
+          mode: "classic",
+          lists: JSON.parse(JSON.stringify(DEFAULT_DATA)),
+          eliminated: { breakfast: [], lunchDinner: [], drinks: [], lateNight: [] },
+          history: []
+        };
+      }
+
+      function normalizeList(list, fallback) {
+        if (!Array.isArray(list) || list.length < 2) {
+          return JSON.parse(JSON.stringify(fallback));
+        }
+        return list
+          .map((item) => ({
+            name: String(item.name || "").trim(),
+            weight: Math.min(3, Math.max(1, Number(item.weight) || 1))
+          }))
+          .filter((item) => item.name.length > 0);
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn("儲存狀態失敗", err);
+        }
+      }
+
+      function getCurrentList() {
+        return state.lists[state.activeCat];
+      }
+
+      function getEliminatedNames() {
+        return state.eliminated[state.activeCat];
+      }
+
+      function getActiveWheelItems() {
+        const list = getCurrentList();
+        if (state.mode !== "elimination") return list;
+        const elimSet = new Set(getEliminatedNames());
+        return list.filter((item) => !elimSet.has(item.name));
+      }
+
+      /* ===========================
+         3. Web Audio API 擬真音效引擎
+         =========================== */
+      let audioCtx = null;
+
+      function ensureAudioCtx() {
+        if (!state.soundOn) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTickSound(speedRatio) {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        // 速度越快音高略高，營造真實卡榫「喀啦喀啦」感
+        const freq = 520 + Math.min(1, Math.max(0, speedRatio)) * 280;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(180, now + 0.045);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      }
+
+      function playVictorySound() {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+        notes.forEach((freq, idx) => {
+          const now = ctx.currentTime + idx * 0.09;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.15, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.52);
+        });
+      }
+
+      function playEliminateSound() {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.28);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      }
+
+      function playCardChime() {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const notes = [659.25, 880, 1174.66]; // E5 A5 D6
+        notes.forEach((freq, idx) => {
+          const now = ctx.currentTime + idx * 0.07;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.11, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        });
+      }
+
+      /* ===========================
+         4. DOM 參考
+         =========================== */
+      const wheelCanvas = document.getElementById("wheelCanvas");
+      const wheelCtx = wheelCanvas.getContext("2d");
+      const confettiCanvas = document.getElementById("confettiCanvas");
+      const confettiCtx = confettiCanvas.getContext("2d");
+      const pointerEl = document.getElementById("pointer");
+      const globalToast = document.getElementById("globalToast");
+
+      const soundToggleBtn = document.getElementById("soundToggleBtn");
+      const soundIcon = document.getElementById("soundIcon");
+      const soundLabel = document.getElementById("soundLabel");
+      const modeBanner = document.getElementById("modeBanner");
+      const spinBtn = document.getElementById("spinBtn");
+      const centerSpinBtn = document.getElementById("centerSpinBtn");
+      const resetElimBtn = document.getElementById("resetElimBtn");
+      const statusHint = document.getElementById("statusHint");
+      const eliminatedBox = document.getElementById("eliminatedBox");
+      const eliminatedTags = document.getElementById("eliminatedTags");
+
+      const catTitleLabel = document.getElementById("catTitleLabel");
+      const countBadge = document.getElementById("countBadge");
+      const addForm = document.getElementById("addForm");
+      const optionInput = document.getElementById("optionInput");
+      const optionList = document.getElementById("optionList");
+      const restoreDefaultBtn = document.getElementById("restoreDefaultBtn");
+      const historyToggleBtn = document.getElementById("historyToggleBtn");
+      const historyArrow = document.getElementById("historyArrow");
+      const historyTags = document.getElementById("historyTags");
+
+      const todayDateBadge = document.getElementById("todayDateBadge");
+      const zodiacSignsGrid = document.getElementById("zodiacSignsGrid");
+      const drawCardBtn = document.getElementById("drawCardBtn");
+      const tarotCard = document.getElementById("tarotCard");
+      const cardSignLabel = document.getElementById("cardSignLabel");
+      const cardDateLabel = document.getElementById("cardDateLabel");
+      const cardFoodName = document.getElementById("cardFoodName");
+      const cardColorPill = document.getElementById("cardColorPill");
+      const cardFlavorPill = document.getElementById("cardFlavorPill");
+      const cardFortuneText = document.getElementById("cardFortuneText");
+      const cardStars = document.getElementById("cardStars");
+      const addLuckyToWheelBtn = document.getElementById("addLuckyToWheelBtn");
+
+      const resultModal = document.getElementById("resultModal");
+      const resultEmoji = document.getElementById("resultEmoji");
+      const resultBadge = document.getElementById("resultBadge");
+      const resultTitle = document.getElementById("resultTitle");
+      const resultComment = document.getElementById("resultComment");
+      const copyResultBtn = document.getElementById("copyResultBtn");
+      const closeModalBtn = document.getElementById("closeModalBtn");
+      const spinAgainBtn = document.getElementById("spinAgainBtn");
+
+      /* ===========================
+         5. 工具函式：Toast 與主題
+         =========================== */
+      function showToast(msg) {
+        globalToast.textContent = msg;
+        globalToast.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          globalToast.classList.remove("show");
+        }, 2500);
+      }
+
+      function applyTheme(theme) {
+        state.theme = theme;
+        document.documentElement.setAttribute("data-theme", theme);
+        document.querySelectorAll(".theme-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.theme === theme);
+        });
+        saveState();
+        drawWheel();
+      }
+
+      function updateSoundUI() {
+        soundIcon.textContent = state.soundOn ? "🔊" : "🔇";
+        soundLabel.textContent = state.soundOn ? "音效開" : "已靜音";
+      }
+
+      /* ===========================
+         6. 權重扇形計算與 Canvas 繪製
+         =========================== */
+      function getWeightedSlices(items) {
+        const totalWeight = items.reduce((sum, item) => sum + item.weight, 0);
+        let cursor = 0;
+        return items.map((item, idx) => {
+          const arc = totalWeight > 0 ? (item.weight / totalWeight) * Math.PI * 2 : Math.PI * 2;
+          const slice = { item, index: idx, start: cursor, end: cursor + arc, arc };
+          cursor += arc;
+          return slice;
+        });
+      }
+
+      function getSliceIndexAtAngle(slices, rotation) {
+        if (slices.length === 0) return -1;
+        const pointerAngle = -Math.PI / 2;
+        const normalized = ((pointerAngle - rotation) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+        for (let i = 0; i < slices.length; i++) {
+          if (normalized >= slices[i].start && normalized < slices[i].end) {
+            return i;
+          }
+        }
+        return slices.length - 1;
+      }
+
+      function resizeWheelCanvas() {
+        const stage = wheelCanvas.parentElement;
+        const size = Math.max(220, Math.floor(stage.clientWidth));
+        const dpr = window.devicePixelRatio || 1;
+        wheelCanvas.width = size * dpr;
+        wheelCanvas.height = size * dpr;
+        wheelCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawWheel(size);
+      }
+
+      function drawWheel(displaySize) {
+        const size = displaySize || wheelCanvas.clientWidth || 360;
+        const cx = size / 2;
+        const cy = size / 2;
+        const radius = size / 2 - 4;
+        const items = getActiveWheelItems();
+        const colors = THEME_WHEEL_COLORS[state.theme] || THEME_WHEEL_COLORS.orange;
+
+        wheelCtx.clearRect(0, 0, size, size);
+
+        if (items.length === 0) {
+          wheelCtx.beginPath();
+          wheelCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+          wheelCtx.fillStyle = "#ddd";
+          wheelCtx.fill();
+          return;
+        }
+
+        const slices = getWeightedSlices(items);
+
+        slices.forEach((slice, i) => {
+          const startAngle = currentRotation + slice.start;
+          const endAngle = currentRotation + slice.end;
+          const bgColor = colors[i % colors.length];
+
+          wheelCtx.beginPath();
+          wheelCtx.moveTo(cx, cy);
+          wheelCtx.arc(cx, cy, radius, startAngle, endAngle);
+          wheelCtx.closePath();
+          wheelCtx.fillStyle = bgColor;
+          wheelCtx.fill();
+
+          wheelCtx.strokeStyle = "#ffffff";
+          wheelCtx.lineWidth = 2.5;
+          wheelCtx.stroke();
+
+          // 文字繪製
+          wheelCtx.save();
+          wheelCtx.translate(cx, cy);
+          wheelCtx.rotate(startAngle + slice.arc / 2);
+          wheelCtx.textAlign = "right";
+          wheelCtx.textBaseline = "middle";
+
+          const label = slice.item.name;
+          const starText = slice.item.weight > 1 ? ` ${"★".repeat(slice.item.weight)}` : "";
+          let fontSize = Math.max(11, Math.min(18, Math.floor(radius * 0.1)));
+          if (slice.arc < 0.35) fontSize = Math.max(10, fontSize - 3);
+          if (label.length >= 6) fontSize = Math.max(10, fontSize - 2);
+
+          wheelCtx.font = `800 ${fontSize}px "Microsoft JhengHei", "PingFang TC", sans-serif`;
+          wheelCtx.fillStyle = "#ffffff";
+          wheelCtx.shadowColor = "rgba(0,0,0,0.34)";
+          wheelCtx.shadowBlur = 3;
+          wheelCtx.shadowOffsetX = 1;
+          wheelCtx.shadowOffsetY = 1;
+          wheelCtx.fillText(label + (slice.arc >= 0.45 ? starText : ""), radius - 16, 0);
+          wheelCtx.restore();
+        });
+      }
+
+      /* ===========================
+         7. 旋轉動畫、指針彈跳與結果處理
+         =========================== */
+      function setControlsDisabled(disabled) {
+        isSpinning = disabled;
+        spinBtn.disabled = disabled;
+        centerSpinBtn.disabled = disabled;
+        resetElimBtn.disabled = disabled;
+        restoreDefaultBtn.disabled = disabled;
+        document.querySelectorAll(".cat-tab, .mode-btn").forEach((el) => {
+          el.disabled = disabled;
+        });
+        spinBtn.textContent = disabled ? "命運轉動中..." : "開始旋轉";
+      }
+
+      function triggerPointerBounce() {
+        pointerEl.classList.add("bounce");
+        if (pointerBounceTimer) clearTimeout(pointerBounceTimer);
+        pointerBounceTimer = setTimeout(() => {
+          pointerEl.classList.remove("bounce");
+        }, 70);
+      }
+
+      function spinWheel() {
+        if (isSpinning) return;
+        const activeItems = getActiveWheelItems();
+
+        if (state.mode === "elimination" && activeItems.length === 1) {
+          showFinalModal(activeItems[0].name, true);
+          return;
+        }
+        if (activeItems.length < 2) {
+          showToast("至少需要 2 個選項才能旋轉喔！");
+          return;
+        }
+
+        ensureAudioCtx();
+        resultModal.classList.remove("show");
+        setControlsDisabled(true);
+
+        const slices = getWeightedSlices(activeItems);
+        const startRotation = currentRotation;
+        const extraSpins = 6 + Math.floor(Math.random() * 4);
+        const totalDelta = extraSpins * Math.PI * 2 + Math.random() * Math.PI * 2;
+        const duration = 4200 + Math.random() * 600; // 4.2 ~ 4.8 秒
+        const startTime = performance.now();
+        lastSliceIndex = getSliceIndexAtAngle(slices, currentRotation);
+
+        function easeOutQuart(t) {
+          return 1 - Math.pow(1 - t, 4);
+        }
+
+        function animate(now) {
+          const elapsed = now - startTime;
+          const progress = Math.min(1, elapsed / duration);
+          const eased = easeOutQuart(progress);
+          currentRotation = startRotation + totalDelta * eased;
+
+          drawWheel();
+
+          // 偵測扇形邊界跨過指針 → 播放音效與指針彈跳
+          const currentIdx = getSliceIndexAtAngle(slices, currentRotation);
+          if (currentIdx !== lastSliceIndex) {
+            lastSliceIndex = currentIdx;
+            triggerPointerBounce();
+            playTickSound(1 - progress);
+          }
+
+          if (progress < 1) {
+            requestAnimationFrame(animate);
+          } else {
+            const winIdx = getSliceIndexAtAngle(slices, currentRotation);
+            const picked = activeItems[winIdx].name;
+            setControlsDisabled(false);
+            handleSpinComplete(picked);
+          }
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      function handleSpinComplete(pickedName) {
+        if (state.mode === "elimination") {
+          const elimList = getEliminatedNames();
+          if (!elimList.includes(pickedName)) {
+            elimList.push(pickedName);
+            saveState();
+          }
+          const remaining = getActiveWheelItems();
+          renderUI();
+
+          if (remaining.length === 1) {
+            // 最後贏家誕生！
+            const champion = remaining[0].name;
+            addToHistory(champion);
+            showFinalModal(champion, true);
+          } else {
+            playEliminateSound();
+            statusHint.textContent = `已淘汰「${pickedName}」！目前還剩 ${remaining.length} 位選手。`;
+            showToast(`⚔️ 「${pickedName}」已淘汰！剩餘 ${remaining.length} 項`);
+          }
+        } else {
+          addToHistory(pickedName);
+          showFinalModal(pickedName, false);
+        }
+      }
+
+      function addToHistory(name) {
+        const label = `${CATEGORY_META[state.activeCat].label}：${name}`;
+        state.history.unshift(label);
+        if (state.history.length > 5) state.history = state.history.slice(0, 5);
+        saveState();
+        renderHistory();
+      }
+
+      function showFinalModal(winnerName, isChampion) {
+        currentWinner = winnerName;
+        resultEmoji.textContent = isChampion ? "🏆" : "🎉";
+        resultBadge.textContent = isChampion ? "淘汰賽最終冠軍！" : "命運決定";
+        resultTitle.textContent = winnerName;
+        resultComment.textContent = FUN_COMMENTS[Math.floor(Math.random() * FUN_COMMENTS.length)];
+        statusHint.textContent = `剛剛抽出：「${winnerName}」`;
+        resultModal.classList.add("show");
+        playVictorySound();
+        launchConfetti();
+      }
+
+      /* ===========================
+         8. 渲染 UI（頁籤、模式、清單、歷史）
+         =========================== */
+      function renderUI() {
+        // 頁籤與模式按鈕狀態
+        document.querySelectorAll(".cat-tab").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.cat === state.activeCat);
+        });
+        document.querySelectorAll(".mode-btn").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.mode === state.mode);
+        });
+
+        catTitleLabel.textContent = CATEGORY_META[state.activeCat].label;
+
+        const isElim = state.mode === "elimination";
+        resetElimBtn.style.display = isElim ? "inline-flex" : "none";
+        const elimNames = getEliminatedNames();
+        const activeItems = getActiveWheelItems();
+
+        if (isElim) {
+          modeBanner.textContent = `⚔️ 淘汰賽模式：每轉一次淘汰 1 項，直到剩下最後冠軍（剩 ${activeItems.length} 項）`;
+          eliminatedBox.classList.toggle("show", elimNames.length > 0);
+          eliminatedTags.innerHTML = "";
+          elimNames.forEach((n) => {
+            const span = document.createElement("span");
+            span.className = "elim-tag";
+            span.textContent = n;
+            eliminatedTags.appendChild(span);
+          });
+        } else {
+          modeBanner.textContent = "🎯 一發入魂模式：星星越多，轉盤面積越大、抽中機率越高！";
+          eliminatedBox.classList.remove("show");
+        }
+
+        renderOptionList();
+        renderHistory();
+        drawWheel();
+      }
+
+      function renderOptionList() {
+        const list = getCurrentList();
+        const colors = THEME_WHEEL_COLORS[state.theme] || THEME_WHEEL_COLORS.orange;
+        const elimSet = new Set(state.mode === "elimination" ? getEliminatedNames() : []);
+
+        countBadge.textContent = `${list.length} 項`;
+        optionList.innerHTML = "";
+
+        list.forEach((item, idx) => {
+          const li = document.createElement("li");
+          li.className = "option-item" + (elimSet.has(item.name) ? " is-eliminated" : "");
+
+          const left = document.createElement("div");
+          left.className = "option-left";
+
+          const dot = document.createElement("span");
+          dot.className = "color-dot";
+          dot.style.backgroundColor = colors[idx % colors.length];
+
+          const nameSpan = document.createElement("span");
+          nameSpan.className = "option-name";
+          nameSpan.textContent = item.name;
+
+          left.appendChild(dot);
+          left.appendChild(nameSpan);
+
+          // 1～3 顆星權重按鈕
+          const starGroup = document.createElement("div");
+          starGroup.className = "star-group";
+          starGroup.title = "點擊調整想吃指數 (1~3星)";
+          for (let s = 1; s <= 3; s++) {
+            const sBtn = document.createElement("button");
+            sBtn.type = "button";
+            sBtn.className = "star-btn" + (s <= item.weight ? " filled" : "");
+            sBtn.textContent = "★";
+            sBtn.addEventListener("click", () => {
+              if (isSpinning) return;
+              item.weight = s;
+              saveState();
+              renderOptionList();
+              drawWheel();
+            });
+            starGroup.appendChild(sBtn);
+          }
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn-del";
+          delBtn.textContent = "×";
+          delBtn.title = `刪除「${item.name}」`;
+          delBtn.addEventListener("click", () => {
+            if (isSpinning) return;
+            if (list.length <= 2) {
+              showToast("每個分類至少要保留 2 個選項喔！");
+              return;
+            }
+            const removed = list.splice(idx, 1)[0];
+            // 同步移除已淘汰名單裡的同名項
+            state.eliminated[state.activeCat] = getEliminatedNames().filter((n) => n !== removed.name);
+            saveState();
+            renderUI();
+            showToast(`已刪除「${removed.name}」`);
+          });
+
+          li.appendChild(left);
+          li.appendChild(starGroup);
+          li.appendChild(delBtn);
+          optionList.appendChild(li);
+        });
+      }
+
+      function renderHistory() {
+        historyTags.innerHTML = "";
+        if (state.history.length === 0) {
+          const empty = document.createElement("span");
+          empty.style.fontSize = "0.82rem";
+          empty.style.color = "var(--text-muted)";
+          empty.textContent = "還沒有紀錄，快轉一次試試！";
+          historyTags.appendChild(empty);
+          return;
+        }
+        state.history.forEach((h) => {
+          const span = document.createElement("span");
+          span.className = "history-tag";
+          span.textContent = h;
+          historyTags.appendChild(span);
+        });
+      }
+
+      /* ===========================
+         9. 十二星座今日美食占卜卡（每日固定隨機）
+         =========================== */
+      function getTodayString() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}/${m}/${day}`;
+      }
+
+      function hashString(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return Math.abs(h);
+      }
+
+      function renderZodiacGrid() {
+        todayDateBadge.textContent = `今日 ${getTodayString()}`;
+        zodiacSignsGrid.innerHTML = "";
+        ZODIAC_SIGNS.forEach((sign) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "sign-btn" + (sign.id === selectedZodiacId ? " active" : "");
+          btn.innerHTML = `<span class="sign-emoji">${sign.emoji}</span><span class="sign-name">${sign.name}</span>`;
+          btn.addEventListener("click", () => {
+            selectedZodiacId = sign.id;
+            tarotCard.classList.remove("is-flipped");
+            document.querySelectorAll(".sign-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+          });
+          zodiacSignsGrid.appendChild(btn);
+        });
+      }
+
+      function drawZodiacCard() {
+        const sign = ZODIAC_SIGNS.find((s) => s.id === selectedZodiacId) || ZODIAC_SIGNS[0];
+        const today = getTodayString();
+        const seed = hashString(`${today}-${sign.id}-food-v2`);
+        const pick = ZODIAC_FOOD_POOL[seed % ZODIAC_FOOD_POOL.length];
+        const starCount = 3 + (seed % 3); // 3 ~ 5 顆星
+
+        lastDrawnFortune = { sign, pick, starCount };
+
+        cardSignLabel.textContent = `${sign.emoji} ${sign.name}`;
+        cardDateLabel.textContent = today;
+        cardFoodName.textContent = pick.food;
+        cardColorPill.textContent = `幸運色：${pick.color}`;
+        cardFlavorPill.textContent = `口味：${pick.flavor}`;
+        cardFortuneText.textContent = pick.quote;
+        cardStars.textContent = "★".repeat(starCount) + "☆".repeat(5 - starCount);
+
+        playCardChime();
+        if (tarotCard.classList.contains("is-flipped")) {
+          tarotCard.classList.remove("is-flipped");
+          setTimeout(() => tarotCard.classList.add("is-flipped"), 180);
+        } else {
+          tarotCard.classList.add("is-flipped");
+        }
+      }
+
+      function addLuckyFoodToWheel() {
+        if (!lastDrawnFortune) return;
+        const foodName = lastDrawnFortune.pick.food;
+        const list = getCurrentList();
+        const existing = list.find((item) => item.name === foodName);
+
+        if (existing) {
+          existing.weight = 3;
+          showToast(`「${foodName}」已在清單中，已幫你升級為 3 顆星！`);
+        } else {
+          list.unshift({ name: foodName, weight: 3 });
+          showToast(`⭐ 已將「${foodName}」加入${CATEGORY_META[state.activeCat].label}並設為 3 星！`);
+        }
+        // 若在淘汰賽模式被淘汰了，也幫他復活
+        state.eliminated[state.activeCat] = getEliminatedNames().filter((n) => n !== foodName);
+        saveState();
+        renderUI();
+      }
+
+      /* ===========================
+         10. Canvas 紙花慶祝特效
+         =========================== */
+      let confettiParticles = [];
+      let confettiRaf = null;
+
+      function launchConfetti() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+        const colors = THEME_WHEEL_COLORS[state.theme] || THEME_WHEEL_COLORS.orange;
+        confettiParticles = [];
+
+        for (let i = 0; i < 100; i++) {
+          confettiParticles.push({
+            x: window.innerWidth / 2 + (Math.random() - 0.5) * 140,
+            y: window.innerHeight * 0.35,
+            vx: (Math.random() - 0.5) * 15,
+            vy: -Math.random() * 13 - 4,
+            size: Math.random() * 8 + 5,
+            color: colors[i % colors.length],
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.28,
+            alpha: 1
+          });
+        }
+        if (confettiRaf) cancelAnimationFrame(confettiRaf);
+        animateConfetti();
+      }
+
+      function animateConfetti() {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        let alive = 0;
+        for (const p of confettiParticles) {
+          p.vy += 0.34;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vr;
+          p.alpha -= 0.0085;
+          if (p.alpha > 0 && p.y < confettiCanvas.height + 20) {
+            alive++;
+            confettiCtx.save();
+            confettiCtx.globalAlpha = Math.max(0, p.alpha);
+            confettiCtx.translate(p.x, p.y);
+            confettiCtx.rotate(p.rot);
+            confettiCtx.fillStyle = p.color;
+            confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+            confettiCtx.restore();
+          }
+        }
+        if (alive > 0) {
+          confettiRaf = requestAnimationFrame(animateConfetti);
+        } else {
+          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+      }
+
+      /* ===========================
+         11. 複製結果到剪貼簿（含 Fallback）
+         =========================== */
+      function copyResultText() {
+        const text = `今天吃什麼？命運決定吃【${currentWinner}】！✨`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard
+            .writeText(text)
+            .then(() => showToast("📋 已複製結果，快去貼給朋友看！"))
+            .catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("📋 已複製結果，快去貼給朋友看！");
+        } catch (err) {
+          showToast("複製失敗，請手動選取文字");
+        }
+        document.body.removeChild(ta);
+      }
+
+      /* ===========================
+         12. 事件綁定與初始化
+         =========================== */
+      document.querySelectorAll(".theme-btn").forEach((btn) => {
+        btn.addEventListener("click", () => applyTheme(btn.dataset.theme));
+      });
+
+      soundToggleBtn.addEventListener("click", () => {
+        state.soundOn = !state.soundOn;
+        saveState();
+        updateSoundUI();
+        showToast(state.soundOn ? "🔊 已開啟音效" : "🔇 已切換為靜音");
+      });
+
+      document.querySelectorAll(".cat-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (isSpinning) return;
+          state.activeCat = btn.dataset.cat;
+          saveState();
+          renderUI();
+        });
+      });
+
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (isSpinning) return;
+          state.mode = btn.dataset.mode;
+          saveState();
+          renderUI();
+        });
+      });
+
+      spinBtn.addEventListener("click", spinWheel);
+      centerSpinBtn.addEventListener("click", spinWheel);
+
+      resetElimBtn.addEventListener("click", () => {
+        if (isSpinning) return;
+        state.eliminated[state.activeCat] = [];
+        saveState();
+        renderUI();
+        showToast("🔄 已重置本輪淘汰賽，所有選手重新上場！");
+      });
+
+      addForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (isSpinning) return;
+        const val = optionInput.value.trim();
+        if (!val) {
+          showToast("請輸入美食或餐廳名稱！");
+          return;
+        }
+        const list = getCurrentList();
+        if (list.some((item) => item.name === val)) {
+          showToast(`「${val}」已經在清單裡面囉！`);
+          return;
+        }
+        list.push({ name: val, weight: 2 });
+        optionInput.value = "";
+        saveState();
+        renderUI();
+        showToast(`✅ 已新增「${val}」`);
+      });
+
+      restoreDefaultBtn.addEventListener("click", () => {
+        if (isSpinning) return;
+        state.lists[state.activeCat] = JSON.parse(JSON.stringify(DEFAULT_DATA[state.activeCat]));
+        state.eliminated[state.activeCat] = [];
+        saveState();
+        renderUI();
+        showToast("已重置目前分類的預設清單！");
+      });
+
+      historyToggleBtn.addEventListener("click", () => {
+        const collapsed = historyTags.classList.toggle("collapsed");
+        historyArrow.textContent = collapsed ? "▶" : "▼";
+      });
+
+      drawCardBtn.addEventListener("click", drawZodiacCard);
+      addLuckyToWheelBtn.addEventListener("click", addLuckyFoodToWheel);
+
+      copyResultBtn.addEventListener("click", copyResultText);
+      closeModalBtn.addEventListener("click", () => resultModal.classList.remove("show"));
+      spinAgainBtn.addEventListener("click", () => {
+        resultModal.classList.remove("show");
+        if (state.mode === "elimination" && getActiveWheelItems().length <= 1) {
+          state.eliminated[state.activeCat] = [];
+          saveState();
+          renderUI();
+        }
+        spinWheel();
+      });
+
+      resultModal.addEventListener("click", (e) => {
+        if (e.target === resultModal) resultModal.classList.remove("show");
+      });
+
+      window.addEventListener("resize", () => {
+        resizeWheelCanvas();
+      });
+
+      // 初始化啟動
+      applyTheme(state.theme);
+      updateSoundUI();
+      renderZodiacGrid();
+      renderUI();
+      resizeWheelCanvas();
+    })();
+  </script>
+</body>
 </html>
